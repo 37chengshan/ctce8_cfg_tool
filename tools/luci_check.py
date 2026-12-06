@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 
 
 def check_login(host, username, password, connection_factory=http.client.HTTPConnection, *,
-                verify_session=False):
+                verify_session=False, on_landing=None):
     address = ipaddress.IPv4Address(host)
     if not any(address in ipaddress.IPv4Network(net) for net in
                ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
@@ -45,7 +45,10 @@ def check_login(host, username, password, connection_factory=http.client.HTTPCon
         body = response.read(1024 * 1024).decode("utf-8", errors="replace")
         login_form = re.search(r"""name\s*=\s*["']psd["']""", body, re.I)
         title = re.search(r"<title>\s*中国电信智能网关\s*</title>", body, re.I)
-        return response.status == 200 and bool(title) and not login_form
+        ok = response.status == 200 and bool(title) and not login_form
+        if ok and on_landing is not None:
+            on_landing(body)
+        return ok
     finally:
         conn.close()
 
@@ -56,10 +59,15 @@ def main():
     parser.add_argument("--username", default="useradmin")
     parser.add_argument("--verify-session", action="store_true",
                         help="Check the ordinary-user landing page after login")
+    parser.add_argument("--audit", action="store_true",
+                        help="Report known text labels in the ordinary-user landing page")
     args = parser.parse_args()
+    if args.audit:
+        from landing_audit import print_hints
     try:
         ok = check_login(args.host, args.username, getpass("Gateway password: "),
-                         verify_session=args.verify_session)
+                         verify_session=args.verify_session or args.audit,
+                         on_landing=print_hints if args.audit else None)
     except (OSError, ValueError, http.client.HTTPException, CookieError) as exc:
         # Never print the exception message: malformed responses may contain secrets.
         errno = getattr(exc, "errno", None)
@@ -75,7 +83,7 @@ def main():
             print("Check the local IPv4 address and request parameters.")
         return 2
     if ok:
-        print("Ordinary-user session verified." if args.verify_session else
+        print("Ordinary-user session verified." if args.verify_session or args.audit else
               "Expected login response received.")
     else:
         print("Expected login or session response not received; do not repeatedly retry.")

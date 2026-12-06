@@ -44,8 +44,14 @@ class LoginTests(unittest.TestCase):
                 landing.getresponse.return_value.status = status
                 landing.getresponse.return_value.read.return_value = body.encode()
                 factory = Mock(side_effect=[login, landing])
+                on_landing = Mock()
                 self.assertEqual(check_login("192.168.1.1", "useradmin", "test",
-                                             factory, verify_session=True), expected)
+                                             factory, verify_session=True,
+                                             on_landing=on_landing), expected)
+                if expected:
+                    on_landing.assert_called_once_with(body)
+                else:
+                    on_landing.assert_not_called()
                 landing.request.assert_called_once_with(
                     "GET", "/cgi-bin/luci/", headers={"Cookie": "sysauth=fake"})
                 login.close.assert_called_once()
