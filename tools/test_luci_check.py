@@ -29,6 +29,28 @@ class LoginTests(unittest.TestCase):
                 self.assertFalse(check_login("192.168.1.1", "useradmin", "test", Mock(return_value=conn)))
                 conn.close.assert_called_once()
 
+    def test_verify_session(self):
+        for status, body, expected in [
+            (200, "<title>中国电信智能网关</title><div>status</div>", True),
+            (200, '<title>中国电信智能网关</title><input name="psd">', False),
+            (302, "", False),
+        ]:
+            with self.subTest(status=status, expected=expected):
+                login, landing = Mock(), Mock()
+                response = login.getresponse.return_value
+                response.status = 302
+                response.getheaders.return_value = [("Set-Cookie", "sysauth=fake")]
+                response.getheader.return_value = "/cgi-bin/luci/"
+                landing.getresponse.return_value.status = status
+                landing.getresponse.return_value.read.return_value = body.encode()
+                factory = Mock(side_effect=[login, landing])
+                self.assertEqual(check_login("192.168.1.1", "useradmin", "test",
+                                             factory, verify_session=True), expected)
+                landing.request.assert_called_once_with(
+                    "GET", "/cgi-bin/luci/", headers={"Cookie": "sysauth=fake"})
+                login.close.assert_called_once()
+                landing.close.assert_called_once()
+
     def test_reject_public_address(self):
         factory = Mock()
         with self.assertRaises(ValueError):
