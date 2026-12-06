@@ -59,3 +59,21 @@ python3 tools/cfg_check.py /path/to/authorized-backup.cfg
 ```
 
 --audit 只检测已授权首页 HTML 中已知菜单文字，不访问菜单链接、隐藏接口或备份接口，不保存原始 HTML、Cookie 或密码。结果是静态文本线索，可能漏掉动态渲染的菜单，也不能证明某项权限。cfg_check.py 仅检查已取得的本地备份文件是否匹配 Rust 源码定义的 CTCE8 第一段文件头，不解包、不输出配置内容、不证明完整性。取得备份仍需设备提供的授权功能。新增版本尚待本地与真机回归测试。
+
+
+### F450 USB 备份接收流程
+
+本阶段重点是接收设备通过授权备份功能生成的 CFG，而非猜测管理接口。普通用户首页检查曾成功登录，但四类静态菜单文字均未检测到；不能据此判断备份权限。
+
+在光猫正常导出配置后，安全移除 U 盘并插入 Mac。检查已知历史备份路径 `e8_Config_Backup/ctce8_ZXHN_F450.cfg`：
+
+```bash
+python3 -m unittest discover -s tools -v
+python3 tools/backup_usb.py --volume /Volumes/DISK_IMG
+# 可选：将已存在的备份复制到仓库外的新文件，避免将配置提交到 Git。
+umask 077
+mkdir -p "$HOME/f450-backups"
+python3 tools/backup_usb.py --volume /Volumes/DISK_IMG --copy-to "$HOME/f450-backups/F450.cfg"
+```
+
+工具不写入 U 盘，不触发光猫备份，不覆盖已有文件，不输出配置内容。复制文件以 0600 权限创建，并报告 SHA256；仅检查 CTCE8 第一段文件头，不代表完整校验。P1T5 是否支持通过普通用户权限导出仍未验证；若无授权备份入口，请联系电信装维。新增测试待运行。
