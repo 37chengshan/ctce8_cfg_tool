@@ -38,4 +38,4 @@ python3 tools/luci_check.py --host 192.168.1.1 --username useradmin
 python3 -m unittest discover -s tools -v
 ```
 
-退出码 0 表示观察到预期的 302、同源相对跳转及非空 sysauth Cookie，尚不等于已验证后台权限；1 表示响应不符合预期；2 表示连接或参数错误。测试使用模拟 HTTP 响应，尚未在该固件真机运行。工具不导出 CFG；仍需通过设备或运营商提供的授权备份功能取得本地配置文件。
+退出码 0 表示观察到预期的 302、同源相对跳转及非空 sysauth Cookie，尚不等于已验证后台权限；1 表示响应不符合预期；2 表示连接或参数错误。测试使用模拟 HTTP 响应。2026-12-06（北京时间），用户在 ZXHN F450 V2.0.3P1T5 真机上运行提交 c5a14ee 的检测脚本，报告 `Expected login response received.`；已验证登录响应，尚未验证登录后授权页面读取、配置导出或桥接操作。工具不导出 CFG；仍需通过设备或运营商提供的授权备份功能取得本地配置文件。
