@@ -25,3 +25,17 @@ pack 打包命令的第三个参数是光猫设备名，一般为配置文件名
 ### 感谢
 
 - [https://github.com/wx1183618058/ZET-Optical-Network-Terminal-Decoder](https://github.com/wx1183618058/ZET-Optical-Network-Terminal-Decoder)
+
+
+### F450 LuCI 普通账号登录检测（实验性）
+
+针对 ZXHN F450 V2.0.3P1T5 浏览器观察到的登录协议，新增独立 Python 3 工具，不影响 Rust 的 CFG 打包/解包功能。
+
+仅在自己的局域网设备上使用已有普通账号。请先核对系统路由指向家庭网关；HTTP 登录不加密。密码交互输入，不保存或输出密码及会话 Cookie，不跟随重定向，不修改设备配置。
+
+```bash
+python3 tools/luci_check.py --host 192.168.1.1 --username useradmin
+python3 -m unittest discover -s tools -v
+```
+
+退出码 0 表示观察到预期的 302、同源相对跳转及非空 sysauth Cookie，尚不等于已验证后台权限；1 表示响应不符合预期；2 表示连接或参数错误。测试使用模拟 HTTP 响应，尚未在该固件真机运行。工具不导出 CFG；仍需通过设备或运营商提供的授权备份功能取得本地配置文件。
