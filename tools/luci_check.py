@@ -38,8 +38,19 @@ def main():
     args = parser.parse_args()
     try:
         ok = check_login(args.host, args.username, getpass("Gateway password: "))
-    except (OSError, ValueError, http.client.HTTPException, CookieError):
-        print("Login check could not complete; check local connectivity and settings.")
+    except (OSError, ValueError, http.client.HTTPException, CookieError) as exc:
+        # Never print the exception message: malformed responses may contain secrets.
+        errno = getattr(exc, "errno", None)
+        detail = f" (errno={errno})" if isinstance(errno, int) else ""
+        print(f"Login check could not complete: {type(exc).__name__}{detail}.")
+        if isinstance(exc, TimeoutError):
+            print("Check the local route and whether the gateway responds on port 80.")
+        elif isinstance(exc, OSError):
+            print("Check local network connectivity and firewall rules.")
+        elif isinstance(exc, (http.client.HTTPException, CookieError)):
+            print("The gateway returned an unexpected or malformed HTTP response.")
+        else:
+            print("Check the local IPv4 address and request parameters.")
         return 2
     print("Expected login response received." if ok else
           "Expected login response not received; do not repeatedly retry.")
